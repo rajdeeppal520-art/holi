@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realistic Holi | Rajdeep Pal</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            perspective: 1000px;
+        }
+
+        /* Realistic Camera Shake */
+        @keyframes cameraShake {
+            0% { transform: translate(0,0) rotate(0deg); }
+            10% { transform: translate(-5px, -8px) rotate(-1deg); }
+            20% { transform: translate(8px, 5px) rotate(1.5deg); }
+            30% { transform: translate(-8px, 8px) rotate(-2deg); }
+            40% { transform: translate(8px, -8px) rotate(1deg); }
+            50% { transform: translate(-5px, 5px) rotate(-1.5deg); }
+            100% { transform: translate(0,0) rotate(0deg); }
+        }
+
+        .impact {
+            animation: cameraShake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            transition: all 0.6s ease-in-out;
+        }
+
+        /* Text Styles */
+        .my-name { font-size: 1rem; color: #666; letter-spacing: 6px; margin-bottom: 10px; }
+        .main-title { font-size: 4.5rem; color: #ff3131; margin: 0; font-weight: 900; text-shadow: 0 0 30px rgba(255, 49, 49, 0.3); }
+        
+        #step2 { display: none; opacity: 0; }
+        
+        .happy-holi { 
+            font-size: 5.5rem; 
+            margin: 0;
+            background: linear-gradient(45deg, #f06, #f90, #0f0, #09f, #90f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+            filter: drop-shadow(0 0 15px rgba(255,255,255,0.2));
+        }
+
+        .quote {
+            font-style: italic;
+            font-size: 1.2rem;
+            color: #ddd;
+            margin: 15px 0 35px;
+            max-width: 550px;
+            line-height: 1.5;
+            text-shadow: 1px 1px 5px rgba(0,0,0,0.5);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 18px 45px;
+            border-radius: 50px;
+            border: none;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #startBtn { background: #ff3131; color: white; box-shadow: 0 10px 20px rgba(255, 49, 49, 0.4); }
+        #throwBtn { 
+            background: linear-gradient(90deg, #00dbde, #fc00ff);
+            color: white; 
+            box-shadow: 0 10px 30px rgba(0, 219, 222, 0.4);
+        }
+        #throwBtn:active { transform: scale(0.92); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body id="screen">
+
+    <canvas id="canvas"></canvas>
+
+    <div class="container" id="step1">
+        <div class="my-name">RAJDEEP PAL</div>
+        <h1 class="main-title">Holika Dahan</h1>
+        <p style="color: #888; margin-top: 10px;">The victory of devotion over evil.</p>
+        <button class="btn" id="startBtn" style="margin-top: 30px;">Celebrate Holika 🔥</button>
+    </div>
+
+    <div class="container" id="step2">
+        <h1 class="happy-holi">HAPPY HOLI</h1>
+        <p class="quote">"Let the colors of Holi spread the message of peace and happiness. May your life be as colorful and joyful as the festival itself!"</p>
+        <button class="btn" id="throwBtn">Throw Water Balloon 🎈</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const screen = document.getElementById('screen');
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const gravity = 0.25;
+
+        class BalloonParticle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.radius = Math.random() * 12 + 4; // Realistic splat size
+                this.velocity = {
+                    x: (Math.random() - 0.5) * 25,
+                    y: (Math.random() - 0.5) * 25 - 5 // Initial burst
+                };
+                this.opacity = 1;
+                this.life = 1;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.beginPath();
+                // "Splat" shape approximation using arcs
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            update() {
+                this.velocity.y += gravity; // Gravity effect
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.opacity -= 0.012;
+                this.radius *= 0.98; // Shrink as they vanish
+            }
+        }
+
+        function splash(x, y) {
+            const colors = ['#FF1461', '#18FF92', '#5A87FF', '#FBF38C', '#FF9F1C', '#E0115F'];
+            const chosenColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            // Create 50 particles for a single "balloon" impact
+            for (let i = 0; i < 50; i++) {
+                particles.push(new BalloonParticle(x, y, chosenColor));
+            }
+        }
+
+        function triggerShake() {
+            screen.classList.remove('impact');
+            void screen.offsetWidth; // Reset animation
+            screen.classList.add('impact');
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.25)'; // Clear with trail
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach((p, i) => {
+                if (p.opacity > 0) {
+                    p.update();
+                    p.draw();
+                } else {
+                    particles.splice(i, 1);
+                }
+            });
+        }
+
+        // STEP 1 Action
+        document.getElementById('startBtn').addEventListener('click', () => {
+            triggerShake();
+            splash(canvas.width/2, canvas.height/2);
+            step1.style.opacity = '0';
+            setTimeout(() => {
+                step1.classList.add('hidden');
+                step2.style.display = 'block';
+                setTimeout(() => step2.style.opacity = '1', 50);
+            }, 600);
+        });
+
+        // STEP 2 Action (Repeated Balloon Throws)
+        document.getElementById('throwBtn').addEventListener('click', (e) => {
+            triggerShake();
+            // Splash at random position to feel like someone is throwing balloons at the screen
+            const randomX = Math.random() * canvas.width;
+            const randomY = Math.random() * canvas.height;
+            splash(randomX, randomY);
+        });
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
